@@ -113,6 +113,12 @@ jobs:
       # The image holds no configuration or secrets (see .dockerignore).
       - name: Build and push image
         uses: docker/build-push-action@v6
+        env:
+          # The build metadata includes the GitHub event, with the email address of
+          # whoever pushed. Keep it out of the public log and artifacts.
+          BUILDX_METADATA_PROVENANCE: disabled
+          DOCKER_BUILD_SUMMARY: false
+          DOCKER_BUILD_RECORD_UPLOAD: false
         with:
           context: .
           push: true
