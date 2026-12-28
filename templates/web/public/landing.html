@@ -1,0 +1,324 @@
+{% extends "web/base.html" %}
+{% block main_class %}{% endblock %}
+{% block content %}
+
+<!-- Hero -->
+<section class="bg-gradient-to-br from-dark-900 via-dark-800 to-primary-900 text-white">
+    <div class="max-w-5xl mx-auto px-4 py-24 text-center">
+        <span class="inline-block mb-5 px-3 py-1 text-xs font-medium rounded-full bg-white/10 text-primary-100 border border-white/15">
+            Databases · Documents · Tools
+        </span>
+        <h1 class="text-4xl md:text-6xl font-extrabold mb-6 leading-tight">
+            Ask all your data anything.<br>
+            <span class="text-primary-200">Get answers instantly.</span>
+        </h1>
+        <p class="text-lg md:text-xl text-gray-300 mb-10 max-w-2xl mx-auto">
+            Connect 14+ databases and tools, or upload your documents. Then ask in plain English — Nexight writes the SQL, retrieves the passages, or calls the right tool, and answers with insights.
+        </p>
+        <div class="flex justify-center gap-4 flex-wrap">
+            {% if user.is_authenticated %}
+                <a href="{% url 'dashboard' %}" class="bg-primary-600 hover:bg-primary-700 text-white px-8 py-3 rounded-lg font-semibold transition shadow-lg shadow-primary-600/30">
+                    Go to Dashboard
+                </a>
+            {% else %}
+                <a href="{% url 'login' %}" class="bg-primary-600 hover:bg-primary-700 text-white px-8 py-3 rounded-lg font-semibold transition shadow-lg shadow-primary-600/30">
+                    Get started — it's free
+                </a>
+                <a href="#modes" class="border border-gray-500 hover:border-white text-gray-300 hover:text-white px-8 py-3 rounded-lg font-medium transition">
+                    See how it works
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<!-- Three modes -->
+<section class="py-20 bg-white" id="modes">
+    <div class="max-w-5xl mx-auto px-4">
+        <h2 class="text-3xl font-bold text-center text-gray-900 mb-4">Three ways to ask</h2>
+        <p class="text-center text-gray-500 mb-14 max-w-xl mx-auto">Every topic you create is one of three kinds. Mix and match across your data.</p>
+        <div class="grid md:grid-cols-3 gap-6">
+
+            <!-- Structured (SQL) -->
+            <div class="rounded-2xl p-7 border border-gray-100 bg-gray-50">
+                <div class="w-12 h-12 mb-4 rounded-xl bg-amber-100 flex items-center justify-center">
+                    <svg class="w-6 h-6 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/></svg>
+                </div>
+                <h3 class="font-semibold text-gray-900 mb-2">Structured <span class="text-gray-400 font-normal">(SQL)</span></h3>
+                <p class="text-gray-500 text-sm">Point a topic at PostgreSQL, MySQL, or Snowflake, pick the tables it can touch, and Nexight turns your questions into SQL, runs them, and explains the results.</p>
+            </div>
+
+            <!-- Unstructured (RAG) -->
+            <div class="rounded-2xl p-7 border border-gray-100 bg-gray-50">
+                <div class="w-12 h-12 mb-4 rounded-xl bg-rose-100 flex items-center justify-center">
+                    <svg class="w-6 h-6 text-rose-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                </div>
+                <h3 class="font-semibold text-gray-900 mb-2">Documents <span class="text-gray-400 font-normal">(RAG)</span></h3>
+                <p class="text-gray-500 text-sm">Upload your files — they're chunked, embedded, and indexed. Ask anything and get answers grounded in your documents, with the source files cited. Replace or re-index any file anytime.</p>
+            </div>
+
+            <!-- MCP (Tools) -->
+            <div class="rounded-2xl p-7 border border-gray-100 bg-gray-50">
+                <div class="w-12 h-12 mb-4 rounded-xl bg-primary-100 flex items-center justify-center">
+                    <svg class="w-6 h-6 text-primary-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z"/></svg>
+                </div>
+                <h3 class="font-semibold text-gray-900 mb-2">Tools <span class="text-gray-400 font-normal">(MCP)</span></h3>
+                <p class="text-gray-500 text-sm">Connect Jira, CloudWatch, Tableau, NoSQL and cloud datastores. The agent calls live tools over MCP to fetch issues, logs, dashboards, and records on demand.</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- How it works -->
+<section class="py-20 bg-gray-50" id="how-it-works">
+    <div class="max-w-5xl mx-auto px-4">
+        <h2 class="text-3xl font-bold text-center text-gray-900 mb-4">How it works</h2>
+        <p class="text-center text-gray-500 mb-14 max-w-xl mx-auto">From source to insight in three steps. No SQL or setup expertise required.</p>
+        <div class="grid md:grid-cols-3 gap-8">
+            <div class="text-center">
+                <div class="w-14 h-14 mx-auto mb-4 rounded-full bg-primary-50 flex items-center justify-center">
+                    <svg class="w-7 h-7 text-primary-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+                </div>
+                <h3 class="font-semibold text-gray-900 mb-2">1. Connect a source</h3>
+                <p class="text-gray-500 text-sm">Add credentials for any of 14+ databases and tools — schema is auto-discovered — or simply upload documents.</p>
+            </div>
+            <div class="text-center">
+                <div class="w-14 h-14 mx-auto mb-4 rounded-full bg-primary-50 flex items-center justify-center">
+                    <svg class="w-7 h-7 text-primary-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                </div>
+                <h3 class="font-semibold text-gray-900 mb-2">2. Create a topic & add context</h3>
+                <p class="text-gray-500 text-sm">Choose tables, upload files, or enable tools — then describe your business logic so the AI understands your world.</p>
+            </div>
+            <div class="text-center">
+                <div class="w-14 h-14 mx-auto mb-4 rounded-full bg-primary-50 flex items-center justify-center">
+                    <svg class="w-7 h-7 text-primary-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16h6M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+                <h3 class="font-semibold text-gray-900 mb-2">3. Ask in plain English</h3>
+                <p class="text-gray-500 text-sm">The agent queries, retrieves, or calls tools — and returns results with business insights in one reply.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features -->
+<section class="py-20 bg-white" id="features">
+    <div class="max-w-5xl mx-auto px-4">
+        <h2 class="text-3xl font-bold text-center text-gray-900 mb-4">Features</h2>
+        <p class="text-center text-gray-500 mb-14 max-w-xl mx-auto">Everything you need to go from raw data to business answers.</p>
+        <div class="grid md:grid-cols-2 gap-6">
+
+            <!-- AI SQL Agent -->
+            <div class="bg-white rounded-xl p-6 border border-gray-100 shadow-sm">
+                <div class="flex items-start gap-4">
+                    <div class="w-10 h-10 rounded-lg bg-amber-50 flex items-center justify-center flex-shrink-0">
+                        <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-gray-900 mb-1">AI SQL agent</h3>
+                        <p class="text-gray-500 text-sm">Turns natural language into SQL, executes it safely against your database, and returns results with business insights — in one step.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Document Q&A (RAG) -->
+            <div class="bg-white rounded-xl p-6 border border-gray-100 shadow-sm">
+                <div class="flex items-start gap-4">
+                    <div class="w-10 h-10 rounded-lg bg-rose-50 flex items-center justify-center flex-shrink-0">
+                        <svg class="w-5 h-5 text-rose-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-gray-900 mb-1">Document Q&A with citations</h3>
+                        <p class="text-gray-500 text-sm">Upload documents and ask questions. AI retrieves the relevant passages and answers with the source files cited. Replace or re-index any document whenever it changes.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Tools (MCP) -->
+            <div class="bg-white rounded-xl p-6 border border-gray-100 shadow-sm">
+                <div class="flex items-start gap-4">
+                    <div class="w-10 h-10 rounded-lg bg-primary-50 flex items-center justify-center flex-shrink-0">
+                        <svg class="w-5 h-5 text-primary-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-gray-900 mb-1">Live tools over MCP</h3>
+                        <p class="text-gray-500 text-sm">Give a topic access to Jira, CloudWatch, Tableau, and cloud datastores. The agent calls real tools to fetch issues, logs, dashboards, and records on demand.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 14+ Data sources -->
+            <div class="bg-white rounded-xl p-6 border border-gray-100 shadow-sm">
+                <div class="flex items-start gap-4">
+                    <div class="w-10 h-10 rounded-lg bg-cyan-50 flex items-center justify-center flex-shrink-0">
+                        <svg class="w-5 h-5 text-cyan-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-gray-900 mb-1">14+ data sources</h3>
+                        <p class="text-gray-500 text-sm">SQL warehouses, NoSQL stores, and cloud services — one connection powers many topics, each with its own scope.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Selective table access -->
+            <div class="bg-white rounded-xl p-6 border border-gray-100 shadow-sm">
+                <div class="flex items-start gap-4">
+                    <div class="w-10 h-10 rounded-lg bg-green-50 flex items-center justify-center flex-shrink-0">
+                        <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-gray-900 mb-1">Selective table access</h3>
+                        <p class="text-gray-500 text-sm">Choose exactly which tables each topic can query. One connection, multiple topics with different scopes.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Business context -->
+            <div class="bg-white rounded-xl p-6 border border-gray-100 shadow-sm">
+                <div class="flex items-start gap-4">
+                    <div class="w-10 h-10 rounded-lg bg-purple-50 flex items-center justify-center flex-shrink-0">
+                        <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-gray-900 mb-1">Business context for AI</h3>
+                        <p class="text-gray-500 text-sm">Describe what columns mean, how tables relate, and your business rules. AI uses this to stay accurate and domain-aware.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Passwordless login -->
+            <div class="bg-white rounded-xl p-6 border border-gray-100 shadow-sm">
+                <div class="flex items-start gap-4">
+                    <div class="w-10 h-10 rounded-lg bg-indigo-50 flex items-center justify-center flex-shrink-0">
+                        <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-gray-900 mb-1">Passwordless login</h3>
+                        <p class="text-gray-500 text-sm">Sign in with your email. We send a one-time code — no passwords to remember or reset.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Threaded conversations -->
+            <div class="bg-white rounded-xl p-6 border border-gray-100 shadow-sm">
+                <div class="flex items-start gap-4">
+                    <div class="w-10 h-10 rounded-lg bg-teal-50 flex items-center justify-center flex-shrink-0">
+                        <svg class="w-5 h-5 text-teal-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-gray-900 mb-1">Threaded conversations</h3>
+                        <p class="text-gray-500 text-sm">Organize your analysis into threads per topic. Switch between conversations without losing context.</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Connectors -->
+<section class="py-20 bg-gray-50" id="connectors">
+    <div class="max-w-5xl mx-auto px-4">
+        <h2 class="text-3xl font-bold text-center text-gray-900 mb-4">Connect what you already use</h2>
+        <p class="text-center text-gray-500 mb-12 max-w-xl mx-auto">Fourteen connectors and counting, across databases, warehouses, and tools.</p>
+        <div class="grid sm:grid-cols-3 gap-6">
+            <div class="bg-white rounded-xl p-6 border border-gray-100">
+                <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-3">SQL &amp; warehouses</h3>
+                <ul class="space-y-1.5 text-sm text-gray-700">
+                    <li>PostgreSQL</li><li>MySQL</li><li>Snowflake</li><li>Azure SQL</li><li>BigQuery</li>
+                </ul>
+            </div>
+            <div class="bg-white rounded-xl p-6 border border-gray-100">
+                <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-3">NoSQL &amp; cloud</h3>
+                <ul class="space-y-1.5 text-sm text-gray-700">
+                    <li>MongoDB</li><li>Cosmos DB</li><li>DynamoDB</li><li>Firestore</li><li>Firebase Realtime DB</li>
+                </ul>
+            </div>
+            <div class="bg-white rounded-xl p-6 border border-gray-100">
+                <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-3">Vector &amp; tools</h3>
+                <ul class="space-y-1.5 text-sm text-gray-700">
+                    <li>Qdrant</li><li>Jira</li><li>CloudWatch</li><li>Tableau</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Solutions -->
+<section class="py-20 bg-white" id="solutions">
+    <div class="max-w-5xl mx-auto px-4">
+        <h2 class="text-3xl font-bold text-center text-gray-900 mb-4">Off the shelf, or built for you</h2>
+        <p class="text-center text-gray-500 mb-12 max-w-xl mx-auto">Use the hosted product as-is, or have {{ site_name }} tailored, self-hosted, and white-labeled for your team.</p>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div class="rounded-xl p-6 border border-gray-100 bg-gray-50">
+                <h3 class="font-semibold text-gray-900 mb-1">Customised solution</h3>
+                <p class="text-gray-500 text-sm">Tailored to your schema, terminology, and workflows.</p>
+            </div>
+            <div class="rounded-xl p-6 border border-gray-100 bg-gray-50">
+                <h3 class="font-semibold text-gray-900 mb-1">In-house &amp; self-hosted</h3>
+                <p class="text-gray-500 text-sm">Run the whole stack inside your own infrastructure.</p>
+            </div>
+            <div class="rounded-xl p-6 border border-gray-100 bg-gray-50">
+                <h3 class="font-semibold text-gray-900 mb-1">Your own product</h3>
+                <p class="text-gray-500 text-sm">White-label it under your brand and embed it in your app.</p>
+            </div>
+            <div class="rounded-xl p-6 border border-gray-100 bg-gray-50">
+                <h3 class="font-semibold text-gray-900 mb-1">Data privacy</h3>
+                <p class="text-gray-500 text-sm">Your data stays yours — never used to train models.</p>
+            </div>
+        </div>
+        <div class="text-center mt-10">
+            <a href="{% url 'solutions' %}" class="inline-block text-primary-600 hover:text-primary-700 font-medium">Explore solutions →</a>
+        </div>
+    </div>
+</section>
+
+<!-- FAQ -->
+<section class="py-20 bg-gray-50" id="faq">
+    <div class="max-w-3xl mx-auto px-4">
+        <h2 class="text-3xl font-bold text-center text-gray-900 mb-4">Questions, answered</h2>
+        <p class="text-center text-gray-500 mb-10 max-w-xl mx-auto">A few of the basics — see the <a href="{% url 'faq' %}" class="text-primary-600 hover:text-primary-700">full FAQ</a> for more.</p>
+        <div class="bg-white rounded-xl border border-gray-100 divide-y divide-gray-100 px-6">
+            <div class="py-4" x-data="{ open: false }">
+                <button @click="open = !open" class="w-full flex items-center justify-between text-left gap-4">
+                    <span class="font-medium text-gray-900">Do I need to know SQL?</span>
+                    <svg class="w-5 h-5 text-gray-400 shrink-0 transition-transform" :class="open && 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <p x-show="open" x-transition class="text-gray-500 text-sm mt-2">No — ask in plain English and the agent writes, runs, and explains the SQL for you.</p>
+            </div>
+            <div class="py-4" x-data="{ open: false }">
+                <button @click="open = !open" class="w-full flex items-center justify-between text-left gap-4">
+                    <span class="font-medium text-gray-900">Which sources can I connect?</span>
+                    <svg class="w-5 h-5 text-gray-400 shrink-0 transition-transform" :class="open && 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <p x-show="open" x-transition class="text-gray-500 text-sm mt-2">14+ databases, warehouses, and tools — or upload documents. Custom connectors available on request.</p>
+            </div>
+            <div class="py-4" x-data="{ open: false }">
+                <button @click="open = !open" class="w-full flex items-center justify-between text-left gap-4">
+                    <span class="font-medium text-gray-900">Is my data private?</span>
+                    <svg class="w-5 h-5 text-gray-400 shrink-0 transition-transform" :class="open && 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <p x-show="open" x-transition class="text-gray-500 text-sm mt-2">Everything is scoped to your account and never used to train models. Self-hosted deployments keep it all in your environment — see <a href="{% url 'privacy' %}" class="text-primary-600 hover:text-primary-700">Privacy</a>.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA -->
+<section class="py-16 bg-white border-t border-gray-100">
+    <div class="max-w-3xl mx-auto px-4 text-center">
+        <h2 class="text-2xl font-bold text-gray-900 mb-3">Ready to talk to your data?</h2>
+        <p class="text-gray-500 mb-8">No credit card. No setup complexity. Just connect and ask.</p>
+        {% if user.is_authenticated %}
+            <a href="{% url 'dashboard' %}" class="inline-block bg-primary-600 hover:bg-primary-700 text-white px-8 py-3 rounded-lg font-semibold transition shadow-lg shadow-primary-600/20">
+                Go to Dashboard
+            </a>
+        {% else %}
+            <a href="{% url 'login' %}" class="inline-block bg-primary-600 hover:bg-primary-700 text-white px-8 py-3 rounded-lg font-semibold transition shadow-lg shadow-primary-600/20">
+                Get started — it's free
+            </a>
+        {% endif %}
+    </div>
+</section>
+
+{% endblock %}

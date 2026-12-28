@@ -1,0 +1,52 @@
+{% extends "web/base.html" %}
+{% block title %}Connections — {{ site_name }}{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto px-4">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Connections</h1>
+            <p class="text-sm text-gray-500 mt-1">Databases you can build structured topics on.</p>
+        </div>
+        <a href="{% url 'connection_create' %}"
+           class="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-sm font-medium transition">
+            + New connection
+        </a>
+    </div>
+
+    <div class="bg-white border border-gray-200 rounded-xl divide-y divide-gray-100">
+        {% for conn in connections %}
+        <div class="flex items-center justify-between px-5 py-4">
+            <div class="min-w-0">
+                <div class="font-medium text-gray-900">{{ conn.name }}</div>
+                <div class="text-xs text-gray-500 mt-0.5">
+                    <span class="px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">{{ conn.get_connection_type_display }}</span>
+                    {% with tables=conn.config.schema_metadata %}
+                    {% if tables %}<span class="ml-2">{{ tables|length }} table{{ tables|length|pluralize }}</span>{% endif %}
+                    {% endwith %}
+                    <span class="ml-2">{{ conn.created_at|date:"M j, Y" }}</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <a href="{% url 'connection_edit' conn.id %}"
+                   class="text-xs text-gray-600 hover:text-gray-800 px-3 py-1.5 rounded-lg hover:bg-gray-100 transition">Edit</a>
+                <form method="post" action="{% url 'connection_delete' conn.id %}"
+                      onsubmit="return confirm('Delete connection "{{ conn.name|escapejs }}"? Topics using it will keep working until you edit them.');">
+                    {% csrf_token %}
+                    <button type="submit" class="text-xs text-red-600 hover:text-red-700 px-3 py-1.5 rounded-lg hover:bg-red-50 transition">Delete</button>
+                </form>
+            </div>
+        </div>
+        {% empty %}
+        <div class="px-5 py-12 text-center">
+            <div class="text-4xl mb-3 opacity-20">🔌</div>
+            <p class="text-gray-400 text-sm mb-4">No connections yet.</p>
+            <a href="{% url 'connection_create' %}" class="text-sm text-primary-600 hover:text-primary-700 font-medium">Add your first connection →</a>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="mt-6">
+        <a href="{% url 'dashboard' %}" class="text-sm text-gray-500 hover:text-gray-700">← Back to dashboard</a>
+    </div>
+</div>
+{% endblock %}

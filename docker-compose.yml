@@ -1,0 +1,31 @@
+# Local development. All settings come from .env (copy .env.example to start);
+# only values that must differ inside Docker are set here.
+services:
+  web:
+    build: .
+    command: python manage.py runserver 0.0.0.0:8000
+    ports:
+      - "8000:8000"
+    env_file: .env
+    environment:
+      DEBUG: "True"
+      DATABASE_PATH: /data/db.sqlite3   # used only when DATABASE_URL is blank
+      SITE_URL: http://localhost:8000
+      MCP_SERVER_URL: http://mcp:8080
+    volumes:
+      - data:/data
+
+  mcp:
+    build: .
+    command: python manage.py runmcp --host 0.0.0.0 --port 8080
+    ports:
+      - "8080:8080"
+    env_file: .env
+    environment:
+      DEBUG: "True"
+      DATABASE_PATH: /data/db.sqlite3   # used only when DATABASE_URL is blank
+    volumes:
+      - data:/data
+
+volumes:
+  data:

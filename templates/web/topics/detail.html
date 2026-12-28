@@ -1,0 +1,159 @@
+{% extends "web/base.html" %}
+{% load web_tags %}
+{% block title %}{{ topic.name }} — {{ site_name }}{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto px-4">
+    <div class="flex items-start justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">{{ topic.name }}</h1>
+            <div class="flex items-center gap-2 mt-1">
+                <span class="px-1.5 py-0.5 text-xs rounded bg-gray-100 text-gray-600">{{ topic.get_kind_display }}</span>
+                {% if topic.description %}<span class="text-sm text-gray-500">{{ topic.description }}</span>{% endif %}
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="{% url 'chat_panel' topic.id %}" class="hidden"></a>
+            <a href="{% url 'dashboard' %}" class="px-3 py-1.5 text-sm bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition">Open chat</a>
+            <form method="post" action="{% url 'topic_delete' topic.id %}"
+                  onsubmit="return confirm('Delete topic “{{ topic.name|escapejs }}” and its chats?');">
+                {% csrf_token %}
+                <button type="submit" class="px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 rounded-lg transition">Delete</button>
+            </form>
+        </div>
+    </div>
+
+    {% if topic.kind == 'unstructured' %}
+    <div class="bg-white border border-gray-200 rounded-xl p-6 mb-6">
+        <h2 class="text-sm font-semibold text-gray-700 mb-3">Add a document</h2>
+        <form method="post" action="{% url 'document_upload' topic.id %}" enctype="multipart/form-data" class="flex items-center gap-3">
+            {% csrf_token %}
+            <input type="file" name="file" required
+                   class="flex-1 text-sm text-gray-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100">
+            <button type="submit" class="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-sm font-medium transition">Upload &amp; index</button>
+        </form>
+        <p class="text-xs text-gray-400 mt-2">Text-based files (.txt, .md, .csv, …) work best. Each upload is chunked, embedded, and indexed into Qdrant.</p>
+    </div>
+
+    <div class="bg-white border border-gray-200 rounded-xl divide-y divide-gray-100">
+        {% for doc in documents %}
+        <div class="flex items-center justify-between px-5 py-3 gap-3">
+            <div class="min-w-0">
+                <div class="text-sm font-medium text-gray-900 truncate">{{ doc.filename }}</div>
+                <div class="text-xs text-gray-500 mt-0.5">{{ doc.chunk_count }} chunk{{ doc.chunk_count|pluralize }} · {{ doc.created_at|date:"M j, H:i" }}</div>
+                {% if doc.error_message %}<div class="text-xs text-red-600 mt-0.5">{{ doc.error_message }}</div>{% endif %}
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <span class="px-2 py-0.5 text-xs rounded {{ doc.status|status_badge_class }}">{{ doc.get_status_display }}</span>
+                <form method="post" action="{% url 'document_replace' topic.id doc.id %}" enctype="multipart/form-data" class="flex items-center gap-1">
+                    {% csrf_token %}
+                    <input type="file" name="file" id="replace-{{ doc.id }}" class="hidden"
+                           onchange="if(this.files.length){this.form.submit();}">
+                    <label for="replace-{{ doc.id }}"
+                           class="cursor-pointer px-2 py-1 text-xs font-medium text-primary-600 hover:bg-primary-50 rounded transition">Replace</label>
+                    <button type="submit"
+                            class="px-2 py-1 text-xs text-gray-500 hover:bg-gray-100 rounded transition"
+                            title="Re-index the current file">Re-index</button>
+                </form>
+            </div>
+        </div>
+        {% empty %}
+        <div class="px-5 py-8 text-center text-sm text-gray-400">No documents yet.</div>
+        {% endfor %}
+    </div>
+    {% elif topic.kind == 'structured' %}
+    <form method="post" action="{% url 'topic_connection_update' topic.id %}" class="bg-white border border-gray-200 rounded-xl p-6 space-y-4 mb-6">
+        {% csrf_token %}
+        <h2 class="text-sm font-semibold text-gray-700">Connection</h2>
+        {% if sql_connections %}
+        <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">SQL connection</label>
+            <select name="connection"
+                    hx-get="{% url 'topic_tables' %}?selected={{ selected_tables_csv|urlencode }}"
+                    hx-target="#edit-table-picker" hx-trigger="load, change"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none text-sm">
+                {% for c in sql_connections %}
+                <option value="{{ c.id }}" {% if c.id == topic.connection_id %}selected{% endif %}>{{ c.name }} ({{ c.get_connection_type_display }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Tables <span class="text-gray-400 font-normal">(leave all unchecked to use every table)</span></label>
+            <div id="edit-table-picker" class="text-sm text-gray-400">Loading tables…</div>
+        </div>
+        <div class="flex justify-end">
+            <button type="submit" class="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-sm font-medium transition">Update connection</button>
+        </div>
+        {% else %}
+        <div class="text-sm text-gray-500 bg-gray-50 border border-gray-200 rounded-lg px-4 py-3">
+            No SQL connections yet. <a href="{% url 'connection_create' %}" class="text-primary-600 hover:text-primary-700 font-medium">Create one →</a>
+        </div>
+        {% endif %}
+    </form>
+    {% elif topic.kind == 'mcp' %}
+    <form method="post" action="{% url 'topic_connection_update' topic.id %}" class="bg-white border border-gray-200 rounded-xl p-6 space-y-4 mb-6">
+        {% csrf_token %}
+        <h2 class="text-sm font-semibold text-gray-700">Connection</h2>
+        <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">App</label>
+            <select name="mcp_app"
+                    hx-get="{% url 'topic_connections' %}?server_url={{ current_server_url|urlencode }}{% if topic.connection_id %}&selected={{ topic.connection_id }}{% endif %}"
+                    hx-target="#edit-mcp-config" hx-trigger="load, change"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none text-sm">
+                {% for value, label in app_choices %}
+                <option value="{{ value }}" {% if value == current_app %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div id="edit-mcp-config"><p class="text-sm text-gray-400">Loading…</p></div>
+        <div class="flex justify-end">
+            <button type="submit" class="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-sm font-medium transition">Update connection</button>
+        </div>
+    </form>
+    {% endif %}
+
+    {# Edit form — available for every topic kind #}
+    <form method="post" action="{% url 'topic_update' topic.id %}" class="bg-white border border-gray-200 rounded-xl p-6 space-y-4 mt-6">
+        {% csrf_token %}
+        <h2 class="text-sm font-semibold text-gray-700">Edit topic</h2>
+        <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Name</label>
+            <input type="text" name="name" value="{{ topic.name }}" required
+                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none text-sm">
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Description</label>
+            <textarea name="description" rows="2"
+                      class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none text-sm">{{ topic.description }}</textarea>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Business context</label>
+            <textarea name="business_context" rows="6"
+                      placeholder="Column meanings, table relationships, terminology, business rules…"
+                      class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none text-sm font-mono">{{ topic.business_context }}</textarea>
+            <p class="text-xs text-gray-400 mt-1">Domain knowledge the AI uses when answering — for SQL, document, and tool topics alike. Changes apply to your next question.</p>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">AI model</label>
+            <select name="llm_model"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none text-sm">
+                <option value="" {% if not topic.llm_model %}selected{% endif %}>Default (recommended)</option>
+                {% for provider, models in model_catalog %}
+                <optgroup label="{{ provider }}">
+                    {% for mid, mlabel in models %}
+                    <option value="{{ mid }}" {% if mid == topic.llm_model %}selected{% endif %}>{{ mlabel }}</option>
+                    {% endfor %}
+                </optgroup>
+                {% endfor %}
+            </select>
+            <p class="text-xs text-gray-400 mt-1">Which model answers questions for this topic. All run through OpenRouter. Changes apply to your next question.</p>
+        </div>
+        <div class="flex justify-end">
+            <button type="submit" class="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-sm font-medium transition">Save changes</button>
+        </div>
+    </form>
+
+    <div class="mt-6">
+        <a href="{% url 'dashboard' %}" class="text-sm text-gray-500 hover:text-gray-700">← Back to dashboard</a>
+    </div>
+</div>
+{% endblock %}

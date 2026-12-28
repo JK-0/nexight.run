@@ -1,0 +1,47 @@
+{# Cookie consent banner. Loads Google Analytics (gtag) only after the    #}
+{# visitor clicks Accept; the choice is remembered in localStorage.       #}
+<div id="cookie-banner" style="display:none;position:fixed;bottom:0;left:0;right:0;background:#0f172a;color:#e2e8f0;padding:1rem 1.5rem;z-index:9999;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;font-size:.875rem;font-family:system-ui,-apple-system,sans-serif">
+    <p style="margin:0;line-height:1.5">We use cookies to understand how visitors use this site (<a href="/privacy/" style="color:#60a5fa;text-decoration:underline">Privacy Policy</a>).</p>
+    <div style="display:flex;gap:.6rem;flex-shrink:0">
+        <button id="cookie-accept" style="padding:.45rem 1rem;background:#2563eb;color:#fff;border:none;border-radius:6px;font-size:.85rem;font-weight:600;cursor:pointer">Accept</button>
+        <button id="cookie-decline" style="padding:.45rem 1rem;background:transparent;color:#94a3b8;border:1px solid #475569;border-radius:6px;font-size:.85rem;cursor:pointer">Decline</button>
+    </div>
+</div>
+<script>
+(function () {
+    var CONSENT_KEY = 'nexight_cookie_consent';
+    var banner = document.getElementById('cookie-banner');
+    var stored = localStorage.getItem(CONSENT_KEY);
+
+    function loadGA() {
+        var id = document.querySelector('meta[name="ga-id"]');
+        if (!id) return;
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=' + id.content;
+        document.head.appendChild(s);
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        window.gtag = gtag;
+        gtag('js', new Date());
+        gtag('config', id.content);
+    }
+
+    if (stored === 'accepted') {
+        loadGA();
+    } else if (stored === 'declined') {
+        /* no tracking */
+    } else if (banner) {
+        banner.style.display = 'flex';
+        document.getElementById('cookie-accept').addEventListener('click', function () {
+            localStorage.setItem(CONSENT_KEY, 'accepted');
+            banner.style.display = 'none';
+            loadGA();
+        });
+        document.getElementById('cookie-decline').addEventListener('click', function () {
+            localStorage.setItem(CONSENT_KEY, 'declined');
+            banner.style.display = 'none';
+        });
+    }
+})();
+</script>

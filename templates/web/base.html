@@ -1,0 +1,83 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    {# --- SEO meta. Public views set meta_title/meta_description via the      #}
+    {#     PAGE_SEO registry (apps/web/views/public.py); everything else       #}
+    {#     falls back to the site name / SITE_DESCRIPTION. ------------------- #}
+    <title>{% block title %}{{ meta_title|default:site_name }}{% endblock %}</title>
+    <meta name="description" content="{{ meta_description|default:site_description }}">
+    <meta name="robots" content="{% block meta_robots %}index, follow{% endblock %}">
+    <link rel="canonical" href="{{ site_url }}{{ request.path }}">
+
+    {# Open Graph (Facebook, LinkedIn, Slack…) #}
+    <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+    <meta property="og:site_name" content="{{ site_name }}">
+    <meta property="og:title" content="{{ meta_title|default:site_name }}">
+    <meta property="og:description" content="{{ meta_description|default:site_description }}">
+    <meta property="og:url" content="{{ site_url }}{{ request.path }}">
+    <meta property="og:image" content="{{ site_url }}{% static og_image|default:'og-image.png' %}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+
+    {# Twitter Card #}
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ meta_title|default:site_name }}">
+    <meta name="twitter:description" content="{{ meta_description|default:site_description }}">
+    <meta name="twitter:image" content="{{ site_url }}{% static og_image|default:'og-image.png' %}">
+
+    {# Icons #}
+    <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
+    <meta name="theme-color" content="#0f172a">
+
+    {# Site-wide structured data; pages can add their own via structured_data. #}
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "name": "{{ site_name|escapejs }}",
+          "url": "{{ site_url|escapejs }}",
+          "logo": "{{ site_url|escapejs }}{% static 'og-image.png' %}",
+          "description": "{{ site_description|escapejs }}"
+        },
+        {
+          "@type": "WebSite",
+          "name": "{{ site_name|escapejs }}",
+          "url": "{{ site_url|escapejs }}"
+        }
+      ]
+    }
+    </script>
+    {% block structured_data %}{% endblock %}
+
+    {# Third-party CDNs — warm up the connections early. #}
+    <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="dns-prefetch" href="https://unpkg.com">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3/dist/cdn.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: {
+                primary: { 50:'#eff6ff', 100:'#dbeafe', 200:'#bfdbfe', 500:'#3b82f6', 600:'#2563eb', 700:'#1d4ed8', 900:'#1e3a5f' },
+                dark: { 800:'#1e293b', 900:'#0f172a' }
+            }}}
+        }
+    </script>
+    {% include "web/includes/analytics.html" %}
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+    {% include "web/includes/header.html" %}
+    {% include "web/includes/messages.html" %}
+    <main class="flex-1 {% block main_class %}py-8{% endblock %}">
+        {% block content %}{% endblock %}
+    </main>
+    {% block footer %}{% include "web/includes/footer.html" %}{% endblock %}
+    {% include "web/includes/cookie_consent.html" %}
+</body>
+</html>

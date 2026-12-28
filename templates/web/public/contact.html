@@ -1,0 +1,75 @@
+{% extends "web/base.html" %}
+{% block main_class %}{% endblock %}
+{% block content %}
+
+<section class="bg-gradient-to-br from-dark-900 via-dark-800 to-primary-900 text-white">
+    <div class="max-w-4xl mx-auto px-4 py-16 text-center">
+        <h1 class="text-3xl md:text-4xl font-extrabold mb-3">Get in touch</h1>
+        <p class="text-gray-300 max-w-2xl mx-auto">Questions, feedback, a custom build, or a security report — we'd love to hear from you.</p>
+    </div>
+</section>
+
+<section class="py-16 bg-white">
+    <div class="max-w-2xl mx-auto px-4">
+
+        {% if sent %}
+        <div class="flex items-start gap-3 p-5 rounded-xl bg-green-50 border border-green-200 text-green-800">
+            <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path stroke-linecap="round" stroke-linejoin="round" d="M22 4 12 14.01l-3-3"/></svg>
+            <div>
+                <p class="font-semibold">Message sent!</p>
+                <p class="text-sm text-green-700 mt-0.5">Thanks for reaching out — we'll reply by email soon. You can also write to us directly at <a href="mailto:support@nexight.run" class="underline">support@nexight.run</a>.</p>
+            </div>
+        </div>
+        {% else %}
+        <div class="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+            <form method="post" novalidate class="space-y-4">
+                {% csrf_token %}
+                <div>
+                    <label for="id_name" class="block text-sm font-medium text-gray-700 mb-1">Your name</label>
+                    <input type="text" id="id_name" name="name" value="{{ form.name|default:'' }}"
+                           placeholder="Jane Smith" autocomplete="name"
+                           class="w-full px-4 py-2.5 border rounded-lg outline-none text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 {% if errors.name %}border-red-400{% else %}border-gray-300{% endif %}">
+                    {% if errors.name %}<p class="text-xs text-red-600 mt-1">{{ errors.name }}</p>{% endif %}
+                </div>
+                <div>
+                    <label for="id_email" class="block text-sm font-medium text-gray-700 mb-1">Email address</label>
+                    <input type="email" id="id_email" name="email" value="{{ form.email|default:'' }}"
+                           placeholder="jane@example.com" autocomplete="email"
+                           class="w-full px-4 py-2.5 border rounded-lg outline-none text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 {% if errors.email %}border-red-400{% else %}border-gray-300{% endif %}">
+                    {% if errors.email %}<p class="text-xs text-red-600 mt-1">{{ errors.email }}</p>{% endif %}
+                </div>
+                <div>
+                    <label for="id_subject" class="block text-sm font-medium text-gray-700 mb-1">Subject</label>
+                    <input type="text" id="id_subject" name="subject" value="{{ form.subject|default:'' }}"
+                           placeholder="Brief description"
+                           class="w-full px-4 py-2.5 border rounded-lg outline-none text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 {% if errors.subject %}border-red-400{% else %}border-gray-300{% endif %}">
+                    {% if errors.subject %}<p class="text-xs text-red-600 mt-1">{{ errors.subject }}</p>{% endif %}
+                </div>
+                <div>
+                    <label for="id_message" class="block text-sm font-medium text-gray-700 mb-1">Message</label>
+                    <textarea id="id_message" name="message" rows="6"
+                              placeholder="How can we help?"
+                              class="w-full px-4 py-2.5 border rounded-lg outline-none text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 {% if errors.message %}border-red-400{% else %}border-gray-300{% endif %}">{{ form.message|default:'' }}</textarea>
+                    {% if errors.message %}<p class="text-xs text-red-600 mt-1">{{ errors.message }}</p>{% endif %}
+                </div>
+                <button type="submit" class="w-full px-5 py-3 bg-primary-600 hover:bg-primary-700 text-white rounded-lg font-semibold text-sm transition">Send message</button>
+            </form>
+        </div>
+        {% endif %}
+
+        <div class="grid sm:grid-cols-2 gap-4 mt-8">
+            <div class="bg-gray-50 rounded-xl p-5 border border-gray-100">
+                <h2 class="font-semibold text-gray-900 text-sm mb-1">General &amp; support</h2>
+                <a href="mailto:support@nexight.run" class="text-primary-600 hover:text-primary-700 text-sm">support@nexight.run</a>
+            </div>
+            <div class="bg-gray-50 rounded-xl p-5 border border-gray-100">
+                <h2 class="font-semibold text-gray-900 text-sm mb-1">Security</h2>
+                <a href="mailto:security@nexight.run" class="text-primary-600 hover:text-primary-700 text-sm">security@nexight.run</a>
+                <span class="text-gray-400 text-xs"> · see <a href="{% url 'security' %}" class="text-primary-600 hover:text-primary-700">Security</a></span>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+{% endblock %}

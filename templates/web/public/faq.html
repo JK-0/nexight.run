@@ -1,0 +1,47 @@
+{% extends "web/base.html" %}
+{% block main_class %}{% endblock %}
+
+{# FAQPage rich result — built from the same faq_items as the accordion below
+   (apps/web/views/public.py → FAQ_ITEMS) so they cannot drift apart. #}
+{% block structured_data %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [{% for item in faq_items %}
+    {
+      "@type": "Question",
+      "name": "{{ item.q|escapejs }}",
+      "acceptedAnswer": {"@type": "Answer", "text": "{{ item.a|escapejs }}"}
+    }{% if not forloop.last %},{% endif %}{% endfor %}
+  ]
+}
+</script>
+{% endblock %}
+
+{% block content %}
+
+<section class="bg-gradient-to-br from-dark-900 via-dark-800 to-primary-900 text-white">
+    <div class="max-w-4xl mx-auto px-4 py-16 text-center">
+        <h1 class="text-3xl md:text-4xl font-extrabold mb-3">Frequently asked questions</h1>
+        <p class="text-gray-300 max-w-2xl mx-auto">The short answers. Still stuck? <a href="{% url 'contact' %}" class="underline hover:text-white">Get in touch</a>.</p>
+    </div>
+</section>
+
+<section class="py-16 bg-white">
+    <div class="max-w-3xl mx-auto px-4 divide-y divide-gray-100">
+        {% spaceless %}
+        {% for item in faq_items %}
+        <div class="py-4" x-data="{ open: false }">
+            <button @click="open = !open" class="w-full flex items-center justify-between text-left gap-4">
+                <span class="font-medium text-gray-900">{{ item.q }}</span>
+                <svg class="w-5 h-5 text-gray-400 shrink-0 transition-transform" :class="open && 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <p x-show="open" x-transition class="text-gray-600 text-sm mt-2">{{ item.a }}</p>
+        </div>
+        {% endfor %}
+        {% endspaceless %}
+    </div>
+</section>
+
+{% endblock %}

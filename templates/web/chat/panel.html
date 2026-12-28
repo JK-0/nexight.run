@@ -1,0 +1,148 @@
+<div class="flex flex-col h-full" x-data="{ scrollToBottom() { this.$nextTick(() => { const el = document.getElementById('message-list'); if(el) el.scrollTop = el.scrollHeight; }); } }" x-init="scrollToBottom()">
+    <!-- Topic Header -->
+    <div class="px-6 py-4 border-b border-gray-200 bg-white flex items-start justify-between gap-3">
+        <div class="min-w-0">
+            <h2 class="font-semibold text-gray-900">{{ topic.name }}</h2>
+            {% if topic.description %}
+            <p class="text-sm text-gray-500 mt-0.5">{{ topic.description }}</p>
+            {% endif %}
+        </div>
+        <a href="{% url 'topic_detail' topic.id %}"
+           class="shrink-0 px-3 py-1.5 text-sm border border-gray-300 text-gray-700 hover:bg-gray-100 rounded-lg transition">
+            {% if topic.kind == 'unstructured' %}Manage documents{% else %}Settings{% endif %}
+        </a>
+    </div>
+
+    <!-- Messages Area -->
+    <div id="message-list" class="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+        {% include "web/chat/messages.html" %}
+    </div>
+
+    <!-- Input Form -->
+    <div class="px-6 py-4 border-t border-gray-200 bg-white">
+        <form
+            id="chat-form"
+            x-data="{ sending: false }"
+            x-init="
+                $el.addEventListener('htmx:beforeRequest', function() {
+                    sending = true;
+                    var input = $el.querySelector('[name=question]');
+                    var q = input.value.trim();
+                    if (q) {
+                        var ml = document.getElementById('message-list');
+                        var ub = document.createElement('div');
+                        ub.className = 'flex justify-end';
+                        var bd = document.createElement('div');
+                        bd.className = 'max-w-[75%] px-4 py-3 rounded-2xl text-sm leading-relaxed bg-primary-600 text-white rounded-br-md';
+                        bd.textContent = q;
+                        ub.appendChild(bd);
+                        ml.appendChild(ub);
+                        var ti = document.getElementById('typing-tpl');
+                        if (ti) ml.appendChild(ti.content.cloneNode(true));
+                        ml.scrollTop = ml.scrollHeight;
+                    }
+                });
+                $el.addEventListener('htmx:afterRequest', function() {
+                    sending = false;
+                    var typing = document.getElementById('typing-indicator');
+                    if (typing) typing.remove();
+                    $el.reset();
+                    $nextTick(function() {
+                        var ml = document.getElementById('message-list');
+                        if (ml) ml.scrollTop = ml.scrollHeight;
+                    });
+                });
+            "
+            hx-post="{% url 'send_message' topic.id %}"
+            hx-target="#message-list"
+            hx-swap="innerHTML"
+            class="flex flex-col gap-2"
+        >
+            {% csrf_token %}
+            <div class="flex items-center gap-2 text-xs text-gray-400">
+                <span>Model:</span>
+                <select name="model" :disabled="sending"
+                        class="border border-gray-200 rounded-md px-2 py-1 bg-white text-gray-600 focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-none disabled:opacity-50 max-w-[55%] truncate">
+                    <option value="">Topic default{% if topic_model_label %} · {{ topic_model_label }}{% endif %}</option>
+                    {% for provider, models in model_catalog %}
+                    <optgroup label="{{ provider }}">
+                        {% for mid, mlabel in models %}
+                        <option value="{{ mid }}">{{ mlabel }}</option>
+                        {% endfor %}
+                    </optgroup>
+                    {% endfor %}
+                </select>
+                <span class="text-gray-300 hidden sm:inline">· just for this chat</span>
+            </div>
+            <div class="flex gap-3">
+            <input
+                type="text"
+                name="question"
+                placeholder="Ask a question..."
+                autocomplete="off"
+                required
+                :disabled="sending"
+                class="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm disabled:opacity-50"
+            >
+            <button
+                type="submit"
+                :disabled="sending"
+                class="px-6 py-3 bg-primary-600 hover:bg-primary-700 text-white rounded-lg font-medium text-sm transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            >
+                <template x-if="sending">
+                    <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+                </template>
+                <span x-text="sending ? 'Sending...' : 'Send'"></span>
+            </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Typing indicator template (hidden, cloned into message list) -->
+    <template id="typing-tpl">
+        <div id="typing-indicator" class="flex justify-start">
+            <div class="max-w-[75%] px-4 py-3 rounded-2xl text-sm leading-relaxed bg-white border border-gray-200 text-gray-400 rounded-bl-md shadow-sm">
+                <span class="inline-flex gap-1">
+                    <span class="animate-bounce" style="animation-delay:0ms">&#8226;</span>
+                    <span class="animate-bounce" style="animation-delay:150ms">&#8226;</span>
+                    <span class="animate-bounce" style="animation-delay:300ms">&#8226;</span>
+                </span>
+            </div>
+        </div>
+    </template>
+</div>
+
+<!-- OOB swap: update thread list in sidebar -->
+<div id="thread-list" hx-swap-oob="innerHTML">
+    <div class="border-t border-gray-200">
+        <div class="p-4 pb-2 flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wide">Threads</h2>
+            <button
+                hx-post="{% url 'new_thread' topic.id %}"
+                hx-target="#chat-container"
+                hx-swap="innerHTML"
+                class="text-xs px-2.5 py-1.5 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition"
+            >
+                + New
+            </button>
+        </div>
+        <nav class="overflow-y-auto p-2 pt-0 space-y-1 max-h-60">
+            {% for t in threads %}
+            <button
+                hx-get="{% url 'switch_thread' topic.id t.id %}"
+                hx-target="#chat-container"
+                hx-swap="innerHTML"
+                class="w-full text-left px-3 py-2 rounded-lg transition text-sm
+                    {% if t.id == thread.id %}
+                        bg-primary-50 border border-primary-200 text-primary-700
+                    {% else %}
+                        hover:bg-gray-100 text-gray-700
+                    {% endif %}"
+            >
+                <div class="truncate font-medium text-xs">{{ t.title }}</div>
+                <div class="text-[10px] text-gray-400 mt-0.5">{{ t.last_activity|timesince }} ago</div>
+            </button>
+            {% endfor %}
+        </nav>
+    </div>
+</div>

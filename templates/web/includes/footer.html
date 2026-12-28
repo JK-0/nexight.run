@@ -1,0 +1,20 @@
+<footer class="bg-white border-t border-gray-200 py-8 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 text-center text-sm text-gray-500 space-y-3">
+        <nav class="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-gray-500">
+            <a href="{% url 'how_it_works' %}" class="hover:text-gray-700">How it works</a>
+            <span class="text-gray-300">·</span>
+            <a href="{% url 'solutions' %}" class="hover:text-gray-700">Solutions</a>
+            <span class="text-gray-300">·</span>
+            <a href="{% url 'faq' %}" class="hover:text-gray-700">FAQ</a>
+            <span class="text-gray-300">·</span>
+            <a href="{% url 'privacy' %}" class="hover:text-gray-700">Privacy</a>
+            <span class="text-gray-300">·</span>
+            <a href="{% url 'security' %}" class="hover:text-gray-700">Security</a>
+            <span class="text-gray-300">·</span>
+            <a href="{% url 'terms' %}" class="hover:text-gray-700">Terms</a>
+            <span class="text-gray-300">·</span>
+            <a href="{% url 'contact' %}" class="hover:text-gray-700">Contact</a>
+        </nav>
+        <div>&copy; {% now "Y" %} {{ site_name }}. All rights reserved.</div>
+    </div>
+</footer>

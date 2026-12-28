@@ -1,0 +1,10 @@
+{# GA4 measurement id + gtag stub. The real gtag script is loaded by    #}
+{# cookie_consent.html only after the visitor accepts cookies.          #}
+{% if ga_measurement_id %}<meta name="ga-id" content="{{ ga_measurement_id }}">{% endif %}
+<script>
+/* Stub so gtag_event calls queued before consent are silently dropped. */
+window.gtag = window.gtag || function () {};
+function gtag_event(name, params) {
+    if (typeof window.gtag === 'function') window.gtag('event', name, params || {});
+}
+</script>

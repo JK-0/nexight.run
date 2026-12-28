@@ -1,0 +1,381 @@
+name: Deploy
+
+# Every push to master: build image -> push to private GHCR -> migrate the
+# database -> create or update nexight-web, nexight-mcp and nexight-daily-report
+# on Azure Container Apps. Setup guide: docs/08-azure-deployment.md
+#
+# All configuration comes from GitHub (Settings -> Secrets and variables ->
+# Actions). Secrets are masked in logs; variables are NOT, and logs of a public
+# repo are public, so anything sensitive must be a secret.
+#
+#   Secrets:   AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID,
+#              GHCR_PULL_TOKEN, SECRET_KEY, DATABASE_URL, RESEND_API_KEY,
+#              B2_KEY_ID, B2_APPLICATION_KEY, LLM_API_KEY, EMBEDDING_API_KEY,
+#              QDRANT_URL, QDRANT_API_KEY, SENTRY_DSN (optional)
+#   Variables: DEFAULT_FROM_EMAIL, B2_BUCKET_NAME, B2_ENDPOINT, LLM_MODEL,
+#              LLM_BASE_URL, EMBEDDING_MODEL, SITE_NAME, WEB_DOMAIN, MCP_DOMAIN,
+#              REPORT_TO, GA_MEASUREMENT_ID (optional), SUPPORT_EMAIL (optional)
+#
+# Secrets are only given to the steps that need them. Never load them into
+# GITHUB_ENV: values set that way are printed, unmasked, in every later step.
+
+on:
+  push:
+    branches: [master]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE'
+      - '.env.example'
+      - '.github/FUNDING.yml'
+  workflow_dispatch:
+
+# Serialize runs so a push-run and a dispatch-run never race on the same
+# Container App (ContainerAppOperationInProgress). Queue rather than cancel.
+concurrency:
+  group: nexight-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read      # checkout
+  packages: write     # push image to GHCR
+  id-token: write     # Azure OIDC login
+
+env:
+  RG: nexight-rg
+  ENVIRONMENT: nexight-env
+  LOCATION: eastus
+  # GHCR image refs must be lowercase; owner JK-0 -> jk-0.
+  IMAGE: ghcr.io/jk-0/nexight-app
+  REGISTRY_USER: jk-0
+  # Sized to stay near the ACA monthly free grant (180k vCPU-s / 360k GiB-s).
+  # The grant is not a hard cap: usage beyond it is billed. free-tier-guard.yml
+  # stops the apps at 80%.
+  SCALE: --min-replicas 0 --max-replicas 1 --cpu 0.25 --memory 0.5Gi
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Fail before touching anything if a setting is missing.
+      - name: Check configuration
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          GHCR_PULL_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
+          SECRET_KEY: ${{ secrets.SECRET_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
+          B2_APPLICATION_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          EMBEDDING_API_KEY: ${{ secrets.EMBEDDING_API_KEY }}
+          QDRANT_URL: ${{ secrets.QDRANT_URL }}
+          QDRANT_API_KEY: ${{ secrets.QDRANT_API_KEY }}
+          DEFAULT_FROM_EMAIL: ${{ vars.DEFAULT_FROM_EMAIL }}
+          B2_BUCKET_NAME: ${{ vars.B2_BUCKET_NAME }}
+          B2_ENDPOINT: ${{ vars.B2_ENDPOINT }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          EMBEDDING_MODEL: ${{ vars.EMBEDDING_MODEL }}
+          SITE_NAME: ${{ vars.SITE_NAME }}
+          WEB_DOMAIN: ${{ vars.WEB_DOMAIN }}
+          MCP_DOMAIN: ${{ vars.MCP_DOMAIN }}
+          REPORT_TO: ${{ vars.REPORT_TO }}
+        run: |
+          missing=0
+          for name in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID GHCR_PULL_TOKEN \
+              SECRET_KEY DATABASE_URL RESEND_API_KEY B2_KEY_ID B2_APPLICATION_KEY \
+              LLM_API_KEY EMBEDDING_API_KEY QDRANT_URL QDRANT_API_KEY \
+              DEFAULT_FROM_EMAIL B2_BUCKET_NAME B2_ENDPOINT LLM_MODEL LLM_BASE_URL \
+              EMBEDDING_MODEL SITE_NAME WEB_DOMAIN MCP_DOMAIN REPORT_TO; do
+            if [ -z "${!name}" ]; then
+              echo "::error title=Missing configuration::$name is not set (Settings > Secrets and variables > Actions)"
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Container driver — required for the type=gha build cache below.
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # The image holds no configuration or secrets (see .dockerignore).
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          # No provenance/SBOM attestations: each build = exactly one image
+          # version (cleaner retention; avoids extra untagged manifests).
+          provenance: false
+
+      # Apply migrations from the freshly built image before the apps roll over.
+      - name: Run migrations
+        env:
+          SECRET_KEY: ${{ secrets.SECRET_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          docker run --rm -e DEBUG=False -e SECRET_KEY -e DATABASE_URL \
+            "${IMAGE}:${{ github.sha }}" python manage.py migrate --noinput
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Prepare Azure environment
+        run: |
+          set -eo pipefail
+          az extension add --name containerapp --upgrade --only-show-errors -o none
+          # One-time per subscription; no-op afterwards.
+          az provider register --namespace Microsoft.App --wait
+          az provider register --namespace Microsoft.OperationalInsights --wait
+          az group create -n "$RG" -l "$LOCATION" -o none
+          az containerapp env show -n "$ENVIRONMENT" -g "$RG" -o none 2>/dev/null \
+            || az containerapp env create -n "$ENVIRONMENT" -g "$RG" -l "$LOCATION" -o none
+
+      # Each deploy re-applies every secret and setting, so changing one in GitHub
+      # and re-running this workflow is enough to roll it out. DEPLOY_ID forces a
+      # new revision even when the image is unchanged.
+      - name: Create or update nexight-web
+        env:
+          GHCR_PULL_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
+          SECRET_KEY: ${{ secrets.SECRET_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
+          B2_APPLICATION_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          EMBEDDING_API_KEY: ${{ secrets.EMBEDDING_API_KEY }}
+          QDRANT_URL: ${{ secrets.QDRANT_URL }}
+          QDRANT_API_KEY: ${{ secrets.QDRANT_API_KEY }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          DEFAULT_FROM_EMAIL: ${{ vars.DEFAULT_FROM_EMAIL }}
+          B2_BUCKET_NAME: ${{ vars.B2_BUCKET_NAME }}
+          B2_ENDPOINT: ${{ vars.B2_ENDPOINT }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          EMBEDDING_MODEL: ${{ vars.EMBEDDING_MODEL }}
+          SITE_NAME: ${{ vars.SITE_NAME }}
+          SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
+          GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
+          WEB_DOMAIN: ${{ vars.WEB_DOMAIN }}
+          MCP_DOMAIN: ${{ vars.MCP_DOMAIN }}
+        run: |
+          set -eo pipefail
+          APP=nexight-web
+          IMG="${IMAGE}:${{ github.sha }}"
+
+          # The azurecontainerapps FQDN is deterministic; keep it in the host/CSRF
+          # lists as a fallback next to the custom domain.
+          FQDN="${APP}.$(az containerapp env show -n "$ENVIRONMENT" -g "$RG" \
+            --query properties.defaultDomain -o tsv)"
+
+          SECRETS=(
+            secret-key="$SECRET_KEY"
+            database-url="$DATABASE_URL"
+            resend-key="$RESEND_API_KEY"
+            b2-key-id="$B2_KEY_ID"
+            b2-app-key="$B2_APPLICATION_KEY"
+            llm-key="$LLM_API_KEY"
+            embedding-key="$EMBEDDING_API_KEY"
+            qdrant-url="$QDRANT_URL"
+            qdrant-key="$QDRANT_API_KEY"
+          )
+          SETTINGS=(
+            DEPLOY_ID="${{ github.run_id }}-${{ github.run_attempt }}"
+            DEBUG=False
+            WEB_CONCURRENCY=1
+            GUNICORN_CMD_ARGS="--threads 4"
+            SECRET_KEY=secretref:secret-key
+            DATABASE_URL=secretref:database-url
+            RESEND_API_KEY=secretref:resend-key
+            DEFAULT_FROM_EMAIL="$DEFAULT_FROM_EMAIL"
+            B2_KEY_ID=secretref:b2-key-id
+            B2_APPLICATION_KEY=secretref:b2-app-key
+            B2_BUCKET_NAME="$B2_BUCKET_NAME"
+            B2_ENDPOINT="$B2_ENDPOINT"
+            LLM_MODEL="$LLM_MODEL"
+            LLM_BASE_URL="$LLM_BASE_URL"
+            LLM_API_KEY=secretref:llm-key
+            EMBEDDING_MODEL="$EMBEDDING_MODEL"
+            EMBEDDING_API_KEY=secretref:embedding-key
+            QDRANT_URL=secretref:qdrant-url
+            QDRANT_API_KEY=secretref:qdrant-key
+            SENTRY_ENVIRONMENT=production
+            SITE_NAME="$SITE_NAME"
+            SITE_URL="https://$WEB_DOMAIN"
+            CSRF_TRUSTED_ORIGINS="https://$WEB_DOMAIN,https://$FQDN"
+            ALLOWED_HOSTS="$WEB_DOMAIN,$FQDN"
+            GA_MEASUREMENT_ID="$GA_MEASUREMENT_ID"
+            MCP_SERVER_URL="https://$MCP_DOMAIN"
+          )
+          if [ -n "$SUPPORT_EMAIL" ]; then
+            SETTINGS+=(SUPPORT_EMAIL="$SUPPORT_EMAIL")
+          fi
+          if [ -n "$SENTRY_DSN" ]; then
+            SECRETS+=(sentry-dsn="$SENTRY_DSN")
+            SETTINGS+=(SENTRY_DSN=secretref:sentry-dsn)
+          fi
+
+          if az containerapp show -n "$APP" -g "$RG" -o none 2>/dev/null; then
+            az containerapp registry set -n "$APP" -g "$RG" --server ghcr.io \
+              --username "$REGISTRY_USER" --password "$GHCR_PULL_TOKEN" -o none
+            az containerapp secret set -n "$APP" -g "$RG" --secrets "${SECRETS[@]}" -o none
+            az containerapp update -n "$APP" -g "$RG" --image "$IMG" $SCALE \
+              --set-env-vars "${SETTINGS[@]}" -o none
+          else
+            az containerapp create -n "$APP" -g "$RG" --environment "$ENVIRONMENT" \
+              --image "$IMG" $SCALE --target-port 8000 --ingress external \
+              --registry-server ghcr.io --registry-username "$REGISTRY_USER" \
+              --registry-password "$GHCR_PULL_TOKEN" \
+              --secrets "${SECRETS[@]}" --env-vars "${SETTINGS[@]}" -o none
+          fi
+          echo "::notice title=Deployed web::https://$WEB_DOMAIN"
+
+      # Same image; RUN_MODE=mcp selects the MCP server. External ingress so MCP
+      # clients can reach it; /mcp/<app> is protected by API keys.
+      - name: Create or update nexight-mcp
+        env:
+          GHCR_PULL_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
+          SECRET_KEY: ${{ secrets.SECRET_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          EMBEDDING_API_KEY: ${{ secrets.EMBEDDING_API_KEY }}
+          QDRANT_URL: ${{ secrets.QDRANT_URL }}
+          QDRANT_API_KEY: ${{ secrets.QDRANT_API_KEY }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          EMBEDDING_MODEL: ${{ vars.EMBEDDING_MODEL }}
+          MCP_DOMAIN: ${{ vars.MCP_DOMAIN }}
+        run: |
+          set -eo pipefail
+          APP=nexight-mcp
+          IMG="${IMAGE}:${{ github.sha }}"
+
+          SECRETS=(
+            secret-key="$SECRET_KEY"
+            database-url="$DATABASE_URL"
+            llm-key="$LLM_API_KEY"
+            embedding-key="$EMBEDDING_API_KEY"
+            qdrant-url="$QDRANT_URL"
+            qdrant-key="$QDRANT_API_KEY"
+          )
+          SETTINGS=(
+            DEPLOY_ID="${{ github.run_id }}-${{ github.run_attempt }}"
+            RUN_MODE=mcp
+            DEBUG=False
+            SECRET_KEY=secretref:secret-key
+            DATABASE_URL=secretref:database-url
+            LLM_MODEL="$LLM_MODEL"
+            LLM_BASE_URL="$LLM_BASE_URL"
+            LLM_API_KEY=secretref:llm-key
+            EMBEDDING_MODEL="$EMBEDDING_MODEL"
+            EMBEDDING_API_KEY=secretref:embedding-key
+            QDRANT_URL=secretref:qdrant-url
+            QDRANT_API_KEY=secretref:qdrant-key
+            SENTRY_ENVIRONMENT=production
+            MCP_AUTH_ENABLED=true
+          )
+          if [ -n "$SENTRY_DSN" ]; then
+            SECRETS+=(sentry-dsn="$SENTRY_DSN")
+            SETTINGS+=(SENTRY_DSN=secretref:sentry-dsn)
+          fi
+
+          if az containerapp show -n "$APP" -g "$RG" -o none 2>/dev/null; then
+            az containerapp registry set -n "$APP" -g "$RG" --server ghcr.io \
+              --username "$REGISTRY_USER" --password "$GHCR_PULL_TOKEN" -o none
+            az containerapp secret set -n "$APP" -g "$RG" --secrets "${SECRETS[@]}" -o none
+            az containerapp update -n "$APP" -g "$RG" --image "$IMG" $SCALE \
+              --set-env-vars "${SETTINGS[@]}" -o none
+          else
+            az containerapp create -n "$APP" -g "$RG" --environment "$ENVIRONMENT" \
+              --image "$IMG" $SCALE --target-port 8080 --ingress external \
+              --registry-server ghcr.io --registry-username "$REGISTRY_USER" \
+              --registry-password "$GHCR_PULL_TOKEN" \
+              --secrets "${SECRETS[@]}" --env-vars "${SETTINGS[@]}" -o none
+          fi
+          echo "::notice title=Deployed mcp::https://$MCP_DOMAIN"
+
+      # Scheduled job (02:30 UTC = 08:00 IST): RUN_MODE=report emails usage and
+      # traffic. Its managed identity needs Monitoring Reader and Log Analytics
+      # Reader — see docs/08-azure-deployment.md Part C.
+      - name: Create or update nexight-daily-report
+        env:
+          GHCR_PULL_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
+          SECRET_KEY: ${{ secrets.SECRET_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          DEFAULT_FROM_EMAIL: ${{ vars.DEFAULT_FROM_EMAIL }}
+          REPORT_TO: ${{ vars.REPORT_TO }}
+        run: |
+          set -eo pipefail
+          JOB=nexight-daily-report
+          IMG="${IMAGE}:${{ github.sha }}"
+          LA_WS_ID=$(az containerapp env show -n "$ENVIRONMENT" -g "$RG" \
+            --query "properties.appLogsConfiguration.logAnalyticsConfiguration.customerId" \
+            -o tsv 2>/dev/null || true)
+
+          SECRETS=(
+            secret-key="$SECRET_KEY"
+            database-url="$DATABASE_URL"
+            resend-key="$RESEND_API_KEY"
+          )
+          SETTINGS=(
+            RUN_MODE=report
+            DEBUG=False
+            SECRET_KEY=secretref:secret-key
+            DATABASE_URL=secretref:database-url
+            RESEND_API_KEY=secretref:resend-key
+            DEFAULT_FROM_EMAIL="$DEFAULT_FROM_EMAIL"
+            AZURE_SUBSCRIPTION_ID="$AZURE_SUBSCRIPTION_ID"
+            AZURE_RESOURCE_GROUP="$RG"
+            LOG_ANALYTICS_WORKSPACE_ID="$LA_WS_ID"
+            REPORT_TO="$REPORT_TO"
+          )
+
+          if az containerapp job show -n "$JOB" -g "$RG" -o none 2>/dev/null; then
+            az containerapp job registry set -n "$JOB" -g "$RG" --server ghcr.io \
+              --username "$REGISTRY_USER" --password "$GHCR_PULL_TOKEN" -o none
+            az containerapp job secret set -n "$JOB" -g "$RG" --secrets "${SECRETS[@]}" -o none
+            az containerapp job update -n "$JOB" -g "$RG" --image "$IMG" \
+              --set-env-vars "${SETTINGS[@]}" -o none
+          else
+            az containerapp job create -n "$JOB" -g "$RG" --environment "$ENVIRONMENT" \
+              --trigger-type Schedule --cron-expression "30 2 * * *" \
+              --image "$IMG" --cpu 0.25 --memory 0.5Gi \
+              --registry-server ghcr.io --registry-username "$REGISTRY_USER" \
+              --registry-password "$GHCR_PULL_TOKEN" \
+              --replica-timeout 600 --replica-retry-limit 1 --mi-system-assigned \
+              --secrets "${SECRETS[@]}" --env-vars "${SETTINGS[@]}" -o none
+          fi
+
+      # Keep only the 2 most recent image versions in GHCR (stay under the
+      # free 500 MB).
+      - name: Prune old GHCR image versions (keep 2)
+        uses: actions/delete-package-versions@v5
+        with:
+          package-name: nexight-app
+          package-type: container
+          min-versions-to-keep: 2
+          delete-only-untagged-versions: false

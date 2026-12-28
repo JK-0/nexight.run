@@ -1,0 +1,37 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ site_name }}{% endblock %}</title>
+    {# Auth screens are gated and listed under Disallow in robots.txt. #}
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3/dist/cdn.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: {
+                primary: { 500:'#3b82f6', 600:'#2563eb', 700:'#1d4ed8' },
+                dark: { 900:'#0f172a' }
+            }}}
+        }
+    </script>
+    {% include "web/includes/analytics.html" %}
+</head>
+<body class="bg-gray-50 min-h-screen flex items-center justify-center px-4">
+    <div class="w-full max-w-md">
+        <div class="text-center mb-8">
+            <a href="/" class="text-2xl font-bold">
+                <span class="text-primary-600">Nex</span><span class="text-gray-900">ight</span>
+            </a>
+        </div>
+        {% include "web/includes/messages.html" %}
+        {% block content %}{% endblock %}
+    </div>
+    {% include "web/includes/cookie_consent.html" %}
+</body>
+</html>

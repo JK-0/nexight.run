@@ -1,0 +1,92 @@
+{% extends "web/base.html" %}
+{% block title %}New topic — {{ site_name }}{% endblock %}
+{% block content %}
+<div class="max-w-2xl mx-auto px-4">
+    <h1 class="text-2xl font-bold text-gray-900 mb-1">New topic</h1>
+    <p class="text-sm text-gray-500 mb-6">A topic is something people can ask questions about.</p>
+
+    {% if form.non_field_errors %}
+    <div class="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <form method="post" x-data="{ kind: '{{ form.kind.value|default:'structured' }}' }"
+          class="bg-white border border-gray-200 rounded-xl p-6 space-y-5">
+        {% csrf_token %}
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Name</label>
+            {{ form.name }}
+            {% if form.name.errors %}<p class="text-xs text-red-600 mt-1">{{ form.name.errors|join:", " }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+            {{ form.description }}
+        </div>
+
+        <!-- Kind picker -->
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Type</label>
+            <div class="grid grid-cols-3 gap-3">
+                {% for radio in form.kind %}
+                <label class="cursor-pointer rounded-lg border px-3 py-3 text-center transition"
+                       :class="kind === '{{ radio.data.value }}' ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-gray-200 hover:bg-gray-50 text-gray-600'">
+                    <span class="hidden">{{ radio.tag }}</span>
+                    <span class="text-sm font-medium">{{ radio.choice_label }}</span>
+                </label>
+                {% endfor %}
+            </div>
+            {% if form.kind.errors %}<p class="text-xs text-red-600 mt-1">{{ form.kind.errors|join:", " }}</p>{% endif %}
+        </div>
+
+        <!-- Structured (SQL) -->
+        <div x-show="kind === 'structured'" class="space-y-5 border-t border-gray-100 pt-5">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Connection</label>
+                {% if form.fields.connection.queryset.exists %}
+                    {{ form.connection }}
+                    {% if form.connection.errors %}<p class="text-xs text-red-600 mt-1">{{ form.connection.errors|join:", " }}</p>{% endif %}
+                {% else %}
+                    <div class="text-sm text-gray-500 bg-gray-50 border border-gray-200 rounded-lg px-4 py-3">
+                        No connections yet. <a href="{% url 'connection_create' %}" class="text-primary-600 hover:text-primary-700 font-medium">Create one first →</a>
+                    </div>
+                {% endif %}
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Tables <span class="text-gray-400 font-normal">(leave all unchecked to use every table)</span></label>
+                <div id="table-picker" class="text-sm text-gray-400">Pick a connection to choose tables.</div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Business context <span class="text-gray-400 font-normal">(optional)</span></label>
+                {{ form.business_context }}
+            </div>
+        </div>
+
+        <!-- Unstructured (RAG) -->
+        <div x-show="kind === 'unstructured'" class="border-t border-gray-100 pt-5">
+            <div class="text-sm text-gray-500 bg-gray-50 border border-gray-200 rounded-lg px-4 py-3">
+                📄 After you create the topic, you'll upload documents that get indexed for semantic search.
+            </div>
+        </div>
+
+        <!-- MCP (tools) -->
+        <div x-show="kind === 'mcp'" class="space-y-5 border-t border-gray-100 pt-5">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">App</label>
+                {{ form.mcp_app }}
+                {% if form.mcp_app.errors %}<p class="text-xs text-red-600 mt-1">{{ form.mcp_app.errors|join:", " }}</p>{% endif %}
+            </div>
+            <!-- Connection dropdown + server URL load here when an app is chosen -->
+            <div id="mcp-config">
+                <p class="text-sm text-gray-400">Pick an app to choose its connection.</p>
+            </div>
+            {% if form.mcp_connection.errors %}<p class="text-xs text-red-600">{{ form.mcp_connection.errors|join:", " }}</p>{% endif %}
+        </div>
+
+        <div class="flex items-center gap-3 pt-2">
+            <button type="submit" class="px-5 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-sm font-medium transition">Create topic</button>
+            <a href="{% url 'dashboard' %}" class="text-sm text-gray-500 hover:text-gray-700">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

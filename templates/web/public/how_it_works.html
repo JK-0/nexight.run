@@ -1,0 +1,61 @@
+{% extends "web/base.html" %}
+{% block main_class %}{% endblock %}
+{% block content %}
+
+<section class="bg-gradient-to-br from-dark-900 via-dark-800 to-primary-900 text-white">
+    <div class="max-w-4xl mx-auto px-4 py-16 text-center">
+        <h1 class="text-3xl md:text-4xl font-extrabold mb-3">How {{ site_name }} works</h1>
+        <p class="text-gray-300 max-w-2xl mx-auto">Connect a source, create a topic, and ask in plain English. The agent does the querying, retrieval, or tool calls for you.</p>
+    </div>
+</section>
+
+<section class="py-16 bg-white">
+    <div class="max-w-3xl mx-auto px-4 space-y-10">
+        <div class="flex gap-4">
+            <div class="shrink-0 w-9 h-9 rounded-full bg-primary-600 text-white flex items-center justify-center font-semibold">1</div>
+            <div>
+                <h2 class="font-semibold text-gray-900 mb-1">Connect a source</h2>
+                <p class="text-gray-600 text-sm">Add credentials for any of 14+ databases, warehouses, and tools — the schema is auto-discovered on save — or simply upload documents. Connections are private to your account.</p>
+            </div>
+        </div>
+        <div class="flex gap-4">
+            <div class="shrink-0 w-9 h-9 rounded-full bg-primary-600 text-white flex items-center justify-center font-semibold">2</div>
+            <div>
+                <h2 class="font-semibold text-gray-900 mb-1">Create a topic &amp; add context</h2>
+                <p class="text-gray-600 text-sm">A topic scopes what the AI can see. Pick specific tables, upload files, or enable a tool — then describe your business logic so answers stay accurate and domain-aware.</p>
+            </div>
+        </div>
+        <div class="flex gap-4">
+            <div class="shrink-0 w-9 h-9 rounded-full bg-primary-600 text-white flex items-center justify-center font-semibold">3</div>
+            <div>
+                <h2 class="font-semibold text-gray-900 mb-1">Ask in plain English</h2>
+                <p class="text-gray-600 text-sm">The agent generates and runs SQL, retrieves passages from your documents, or calls live tools — and replies with results and insights, citing what it used.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-16 bg-gray-50">
+    <div class="max-w-4xl mx-auto px-4">
+        <h2 class="text-2xl font-bold text-center text-gray-900 mb-10">Three kinds of topic</h2>
+        <div class="grid md:grid-cols-3 gap-6">
+            <div class="bg-white rounded-xl p-6 border border-gray-100">
+                <h3 class="font-semibold text-gray-900 mb-2">Structured (SQL)</h3>
+                <p class="text-gray-600 text-sm">Natural-language questions become SQL against PostgreSQL, MySQL, or Snowflake — run safely, returned with insights.</p>
+            </div>
+            <div class="bg-white rounded-xl p-6 border border-gray-100">
+                <h3 class="font-semibold text-gray-900 mb-2">Documents (RAG)</h3>
+                <p class="text-gray-600 text-sm">Upload files; they're chunked, embedded, and indexed. Ask anything and get answers grounded in your documents, with sources cited.</p>
+            </div>
+            <div class="bg-white rounded-xl p-6 border border-gray-100">
+                <h3 class="font-semibold text-gray-900 mb-2">Tools (MCP)</h3>
+                <p class="text-gray-600 text-sm">Connect Jira, CloudWatch, Tableau, and cloud datastores. The agent calls live tools over MCP to fetch what it needs.</p>
+            </div>
+        </div>
+        <div class="text-center mt-10">
+            <a href="{% url 'login' %}" class="inline-block bg-primary-600 hover:bg-primary-700 text-white px-8 py-3 rounded-lg font-semibold transition">Get started — it's free</a>
+        </div>
+    </div>
+</section>
+
+{% endblock %}

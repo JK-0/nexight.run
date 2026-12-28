@@ -1,0 +1,13 @@
+# Workflow: docs/05-url-routes.md → "Auth Guards"
+# Workflow: docs/07-application-workflow.md → "Request Lifecycle"
+from functools import wraps
+from django.shortcuts import redirect
+
+
+def login_required_web(view_func):
+    @wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect('login')
+        return view_func(request, *args, **kwargs)
+    return wrapper

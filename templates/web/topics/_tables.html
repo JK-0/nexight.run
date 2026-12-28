@@ -1,0 +1,14 @@
+{% if tables %}
+<div class="border border-gray-200 rounded-lg max-h-48 overflow-y-auto divide-y divide-gray-50">
+    {% for table in tables %}
+    <label class="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer">
+        <input type="checkbox" name="selected_tables" value="{{ table }}"
+               {% if table in selected_tables %}checked{% endif %}
+               class="rounded border-gray-300 text-primary-600 focus:ring-primary-500">
+        <span class="font-mono text-xs">{{ table }}</span>
+    </label>
+    {% endfor %}
+</div>
+{% else %}
+<p class="text-sm text-gray-400">No tables found on this connection — the topic will use whatever the agent can see.</p>
+{% endif %}
